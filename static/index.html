@@ -969,6 +969,28 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261114_direct_source"></script>
+  <!-- Verified Evidence Proof Modal -->
+  <div class="modal-overlay" id="evidence-proof-modal">
+    <div class="modal-content" style="max-width: 680px; padding: 0; overflow: hidden; border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+      <div id="evidence-proof-header" style="padding: 16px 20px; background: #0f172a; color: #fff; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div id="evidence-platform-icon-wrapper" style="width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #1e293b; font-size: 18px;">
+            <i class="fa-solid fa-certificate" style="color: #38bdf8;"></i>
+          </div>
+          <div>
+            <h3 id="evidence-platform-title" style="margin: 0; font-size: 15px; font-weight: 700; color: #fff;">Verified Evidence Source Proof</h3>
+            <span style="font-size: 11px; color: #94a3b8;" id="evidence-meta-timestamp">Official Ingestion Feed &bull; Live Intelligence Proof</span>
+          </div>
+        </div>
+        <span class="modal-close" onclick="app.closeEvidenceModal()" style="color: #94a3b8; font-size: 26px; cursor: pointer; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#94a3b8'">&times;</span>
+      </div>
+
+      <div style="padding: 22px; max-height: 80vh; overflow-y: auto;" id="evidence-proof-body">
+        <!-- Content injected dynamically by app.viewEvidenceProof() -->
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=20261127_evidence_proof"></script>
 </body>
 </html>

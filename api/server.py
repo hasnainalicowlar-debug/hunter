@@ -336,6 +336,25 @@ def get_buyer_intent():
     conn.close()
     return jsonify({'count': len(rows), 'results': rows})
 
+@app.route('/api/buyer-intent/<intent_id>')
+def get_buyer_intent_item(intent_id):
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT s.*, b.name as business_name, l.city, l.area, l.province, l.full_address,
+               c.phone, c.whatsapp, c.whatsapp_link, c.website, c.email
+        FROM pos_buyer_intent_signals s
+        LEFT JOIN businesses b ON s.business_id = b.business_id
+        LEFT JOIN locations l ON b.business_id = l.business_id
+        LEFT JOIN business_contacts c ON b.business_id = c.business_id
+        WHERE s.intent_id = ? OR s.business_id = ?
+    """, (intent_id, intent_id))
+    row = c.fetchone()
+    conn.close()
+    if not row:
+        return jsonify({'error': 'Intent signal not found'}), 404
+    return jsonify(dict(row))
+
 @app.route('/api/new-openings')
 def get_new_openings():
     opening_type = request.args.get('type', '').strip().lower()

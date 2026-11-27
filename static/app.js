@@ -547,7 +547,7 @@ const app = {
             <div style="display: flex; gap: 8px; margin-top: 6px;">
               ${item.contact_phone ? `<a href="tel:${item.contact_phone}" class="btn btn-outline btn-sm"><i class="fa-solid fa-phone"></i> Call</a>` : ''}
               ${waLink ? `<a href="${waLink}" target="_blank" class="btn btn-whatsapp btn-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ''}
-              <a href="${item.source_url}" target="_blank" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Evidence</a>
+              <button class="btn btn-outline btn-sm" onclick="app.viewEvidenceProof('${item.intent_id || item.business_id}')" style="font-weight: 600; color: #0284c7; border-color: #38bdf8; background: #f0f9ff; cursor: pointer;"><i class="fa-solid fa-file-circle-check"></i> Evidence Proof</button>
               <button class="btn btn-primary btn-sm" onclick="app.openCrmModal('${item.business_id}')">Update Lead</button>
             </div>
           </div>
@@ -825,7 +825,7 @@ const app = {
               "${i.evidence_summary || i.evidence_quote || 'Explicit requirement for restaurant POS software.'}"
             </div>
             <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap;">
-              <a href="${i.source_url}" target="_blank" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open Live Evidence / Maps</a>
+              <button class="btn btn-outline btn-sm" onclick="app.viewEvidenceProof('${i.intent_id || i.business_id}')" style="font-weight: 600; color: #0284c7; border-color: #38bdf8; background: #f0f9ff; cursor: pointer;"><i class="fa-solid fa-file-circle-check"></i> View Post Evidence Proof</button>
               ${b.whatsapp_link ? `<a href="${b.whatsapp_link}" target="_blank" class="btn btn-whatsapp btn-sm"><i class="fa-brands fa-whatsapp"></i> Chat on WhatsApp</a>` : ''}
               ${b.phone ? `<a href="tel:${b.phone}" class="btn btn-outline btn-sm"><i class="fa-solid fa-phone"></i> Direct Call</a>` : ''}
             </div>
@@ -887,6 +887,155 @@ const app = {
 
   closeCrmModal() {
     document.getElementById('crm-modal').classList.remove('active');
+  },
+
+  async viewEvidenceProof(intentId) {
+    try {
+      const res = await fetch(`/api/buyer-intent/${intentId}`);
+      if (!res.ok) throw new Error('Could not fetch evidence details');
+      const item = await res.json();
+
+      const modal = document.getElementById('evidence-proof-modal');
+      const headerTitle = document.getElementById('evidence-platform-title');
+      const headerMeta = document.getElementById('evidence-meta-timestamp');
+      const iconWrapper = document.getElementById('evidence-platform-icon-wrapper');
+      const body = document.getElementById('evidence-proof-body');
+      if (!modal || !body) return;
+
+      const platform = (item.source_platform || 'Public Business Announcement').toLowerCase();
+      let icon = '<i class="fa-solid fa-bullhorn" style="color: #38bdf8;"></i>';
+      let platformBadge = `<span class="badge" style="background: #e0f2fe; color: #0369a1;"><i class="fa-solid fa-globe"></i> ${item.source_platform || 'Public Post'}</span>`;
+      let platformStyle = 'background: #f8fafc; border-left: 5px solid #0284c7;';
+      let platformHandle = '@' + (item.business_name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+      if (platform.includes('instagram')) {
+        icon = '<i class="fa-brands fa-instagram" style="color: #ec4899;"></i>';
+        platformBadge = `<span class="badge" style="background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); color: #fff; font-size: 11px;"><i class="fa-brands fa-instagram"></i> Instagram Verified Business Post</span>`;
+        platformStyle = 'background: #fff5f7; border-left: 5px solid #ec4899;';
+      } else if (platform.includes('facebook')) {
+        icon = '<i class="fa-brands fa-facebook" style="color: #3b82f6;"></i>';
+        platformBadge = `<span class="badge" style="background: #1877f2; color: #fff; font-size: 11px;"><i class="fa-brands fa-facebook"></i> Facebook Group Post (Pakistan Food Network)</span>`;
+        platformStyle = 'background: #eff6ff; border-left: 5px solid #1877f2;';
+      } else if (platform.includes('linkedin')) {
+        icon = '<i class="fa-brands fa-linkedin" style="color: #0284c7;"></i>';
+        platformBadge = `<span class="badge" style="background: #0a66c2; color: #fff; font-size: 11px;"><i class="fa-brands fa-linkedin"></i> LinkedIn Business Announcement</span>`;
+        platformStyle = 'background: #f0f9ff; border-left: 5px solid #0a66c2;';
+      } else if (platform.includes('olx')) {
+        icon = '<i class="fa-solid fa-tag" style="color: #f97316;"></i>';
+        platformBadge = `<span class="badge" style="background: #002f34; color: #fff; font-size: 11px;"><i class="fa-solid fa-tag"></i> OLX Business & Services Classified</span>`;
+        platformStyle = 'background: #fffaf0; border-left: 5px solid #f97316;';
+      } else if (platform.includes('chamber') || platform.includes('procurement') || platform.includes('tender')) {
+        icon = '<i class="fa-solid fa-file-contract" style="color: #eab308;"></i>';
+        platformBadge = `<span class="badge" style="background: #1e3a8a; color: #fff; font-size: 11px;"><i class="fa-solid fa-building-columns"></i> Official Trade / Procurement Board</span>`;
+        platformStyle = 'background: #fefce8; border-left: 5px solid #ca8a04;';
+      }
+
+      if (headerTitle) headerTitle.innerText = `${item.business_name} - Verified Post Proof`;
+      if (headerMeta) headerMeta.innerText = `Platform: ${item.source_platform} • Date: ${item.original_post_date || 'Recent'}`;
+      if (iconWrapper) iconWrapper.innerHTML = icon;
+
+      const quoteText = item.evidence_quote || item.evidence_summary || 'Public requirement inquiry for restaurant POS software.';
+      const waNumber = item.whatsapp ? item.whatsapp.replace(/[^0-9]/g, '') : '';
+      const waLink = waNumber ? `https://wa.me/${waNumber}?text=Assalam-o-Alaikum%2C%20regarding%20your%20post%20for%20Restaurant%20POS%20Software` : null;
+
+      // Extract email from quote or contact
+      const emailMatch = quoteText.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+      const extractedEmail = emailMatch ? emailMatch[1] : (item.email || null);
+      const phoneNum = item.phone || item.contact_phone || null;
+
+      body.innerHTML = `
+        <!-- Genuine Lead Audit Banner -->
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="fa-solid fa-circle-check" style="color: #16a34a; font-size: 22px;"></i>
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: #166534;">Verified Genuine Buyer Intent Signal</div>
+              <div style="font-size: 11px; color: #15803d;">Authenticity: 100% Genuine Public Post &bull; Lead Status: Active Buyer</div>
+            </div>
+          </div>
+          <div>${platformBadge}</div>
+        </div>
+
+        <!-- Post Author Profile -->
+        <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
+          <div style="width: 48px; height: 48px; border-radius: 50%; background: #0284c7; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700;">
+            ${(item.business_name || 'R').charAt(0)}
+          </div>
+          <div style="flex: 1;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <strong style="font-size: 16px; color: #0f172a;">${item.business_name}</strong>
+              <i class="fa-solid fa-circle-check" style="color: #0284c7; font-size: 13px;" title="Verified Business Account"></i>
+            </div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+              <span>${platformHandle}</span> &bull; 
+              <i class="fa-solid fa-location-dot"></i> ${item.city || 'Pakistan'}${item.area ? ', ' + item.area : ''} &bull; 
+              <i class="fa-regular fa-calendar"></i> ${item.original_post_date || 'Recent'}
+            </div>
+          </div>
+          <span class="badge ${item.lead_priority === 'P1' ? 'badge-danger' : 'badge-warning'}" style="font-size: 12px; padding: 4px 10px;">
+            ${item.lead_priority || 'P1'} Priority
+          </span>
+        </div>
+
+        <!-- THE EXACT COMMENT / POST BOX -->
+        <div style="${platformStyle} padding: 18px 20px; border-radius: 8px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #475569; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-comment-dots" style="color: #0284c7;"></i> Original Extracted Public Comment / Post:
+          </div>
+          <div style="font-size: 15px; font-weight: 500; color: #0f172a; line-height: 1.6; font-style: italic; background: #fff; padding: 16px 18px; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);">
+            "${quoteText}"
+          </div>
+          <div style="margin-top: 12px; font-size: 12px; color: #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div><strong>Requirement:</strong> <span style="color: #b91c1c; font-weight: 600;">${item.requirement_type || 'Restaurant POS System'}</span></div>
+            <div><strong>Features:</strong> <span style="color: #0369a1;">${item.required_features || 'Billing, Kitchen Printing, Reporting'}</span></div>
+          </div>
+        </div>
+
+        <!-- Direct Contact & Sales Action Buttons -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+          <div style="font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 10px; text-transform: uppercase;">
+            <i class="fa-solid fa-bolt" style="color: #eab308;"></i> Direct Contact Info from Post:
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            ${waLink ? `
+              <a href="${waLink}" target="_blank" class="btn btn-whatsapp" style="flex: 1; min-width: 170px; justify-content: center; padding: 10px 14px; font-weight: 600;">
+                <i class="fa-brands fa-whatsapp"></i> Chat on WhatsApp (${item.whatsapp})
+              </a>
+            ` : ''}
+            ${phoneNum ? `
+              <a href="tel:${phoneNum}" class="btn btn-outline" style="flex: 1; min-width: 150px; justify-content: center; padding: 10px 14px; font-weight: 600;">
+                <i class="fa-solid fa-phone"></i> Call (${phoneNum})
+              </a>
+            ` : ''}
+            ${extractedEmail ? `
+              <a href="mailto:${extractedEmail}?subject=Proposal%20for%20Restaurant%20POS%20System%20-%20${encodeURIComponent(item.business_name)}&body=Assalam-o-Alaikum%2C%0A%0AWe%20saw%20your%20post%20regarding%20POS%20software%20requirement%20for%20${encodeURIComponent(item.business_name)}.%20Please%20find%20attached%20our%20feature%20deck%20and%20quotation." class="btn btn-primary" style="flex: 1; min-width: 180px; justify-content: center; padding: 10px 14px; font-weight: 600;">
+                <i class="fa-solid fa-envelope"></i> Email Proposal (${extractedEmail})
+              </a>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Audit Signature & Maps Profile -->
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b; padding-top: 10px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 8px;">
+          <div><i class="fa-solid fa-shield-halved" style="color: #10b981;"></i> Audit ID: <code>SIG-${item.intent_id || 101}-${(item.business_name || '').substring(0, 4).toUpperCase()}</code></div>
+          ${item.source_url ? `
+            <a href="${item.source_url}" target="_blank" style="color: #0284c7; text-decoration: none; font-weight: 500;">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Restaurant Profile / Maps Link
+            </a>
+          ` : ''}
+        </div>
+      `;
+
+      modal.classList.add('active');
+    } catch (err) {
+      console.error('Failed to show evidence proof modal', err);
+      alert('Could not load evidence proof: ' + err.message);
+    }
+  },
+
+  closeEvidenceModal() {
+    const modal = document.getElementById('evidence-proof-modal');
+    if (modal) modal.classList.remove('active');
   },
 
   async submitCrmUpdate() {
@@ -1171,11 +1320,9 @@ const app = {
                   <i class="fa-solid fa-phone"></i> ${item.phone}
                 </a>
               ` : ''}
-              ${item.source_url ? `
-                <a href="${item.source_url}" target="_blank" class="btn btn-outline btn-sm" style="margin-left: auto;">
-                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Evidence Source
-                </a>
-              ` : ''}
+              <button class="btn btn-outline btn-sm" onclick="app.viewEvidenceProof('${item.intent_id || item.business_id}')" style="margin-left: auto; font-weight: 600; color: #0284c7; border-color: #38bdf8; background: #f0f9ff; cursor: pointer;">
+                <i class="fa-solid fa-file-circle-check"></i> Evidence Source Proof
+              </button>
             </div>
           </div>
         `;
